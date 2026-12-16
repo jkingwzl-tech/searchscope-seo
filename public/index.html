@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <meta name="description" content="管理站点诊断、关键词与排名复测的 SEO 工作台。">
+  <title>SearchScope · SEO 工作台</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" type="module"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="shell">
+    <aside class="rail" id="rail">
+      <a class="brand" href="#overview" aria-label="SearchScope 总览">
+        <span class="brand-mark" data-icon="logo"></span>
+        <span><b>SearchScope</b><small>SEO 工作台</small></span>
+      </a>
+      <div class="rail-label">工作区</div>
+      <nav id="navigation" aria-label="主导航"></nav>
+      <div class="rail-foot">
+        <a class="rail-link" href="#guide"><span data-icon="book"></span>方法资料</a>
+        <div class="rail-meta"><span class="status-dot"></span> 数据保存在当前浏览器</div>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="breadcrumbs"><button class="icon-button mobile-nav" data-action="menu" aria-label="打开或关闭导航" aria-expanded="false" aria-controls="rail"><span data-icon="menu"></span></button><span class="trail-root">工作区</span><span class="trail-separator">/</span><strong id="breadcrumb">总览</strong></div>
+        <div class="top-actions">
+          <label class="project-switch"><span data-icon="globe"></span><select id="project" aria-label="当前站点"></select></label>
+          <button class="button button-secondary add-site" data-action="site"><span data-icon="plus"></span><span>添加站点</span></button>
+        </div>
+      </header>
+      <main id="main" tabindex="-1"></main>
+    </div>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
