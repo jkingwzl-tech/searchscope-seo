@@ -10,6 +10,7 @@ const port = Number(process.env.PORT || 4173);
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/app.js', ['app.js', 'text/javascript']],
+  ['/csv.js', ['csv.js', 'text/javascript']],
   ['/runtime-config.js', ['runtime-config.js', 'text/javascript']],
   ['/styles.css', ['styles.css', 'text/css']],
   ['/directory-5566.json', ['directory-5566.json', 'application/json']],

@@ -6,6 +6,7 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node server.mjs",
+    "test": "node --test scripts/csv.test.mjs",
     "build:pages": "node scripts/build-pages.mjs"
   }
 }

@@ -1,4 +1,5 @@
 import { auditEndpoint } from './runtime-config.js';
+import { parseCsv, encodeCsv } from './csv.js';
 
 const paths = {
   logo:'<path d="M3 17l5-5 4 3 6-8"/><path d="M14 7h4v4"/><path d="M4 6v2m-1-1h2"/>',
@@ -109,7 +110,7 @@ const channelCatalog = [
   ['baidu','百度','search','https://www.baidu.com/','查看中文搜索需求、结果形态和可参考的着陆页。'],
   ['google','Google','search','https://www.google.com/','研究多语言搜索结果和海外内容需求。'],
   ['bing','必应','search','https://www.bing.com/','补查搜索结果与行业来源。'],
-  ['360','360 搜索','search','https://sou.com/','对照国内搜索结果和行业网站。'],
+  ['360','360 搜索','search','https://www.so.com/','对照国内搜索结果和行业网站。'],
   ['sogou','搜狗搜索','search','https://www.sogou.com/','观察不同搜索引擎的结果构成。'],
   ['shenma','神马搜索','search','https://m.sm.cn/','查看移动搜索入口和结果。'],
   ['toutiao','今日头条','media','https://www.toutiao.com/','观察行业资讯与平台内容选题。'],
@@ -614,7 +615,7 @@ const guides = [
   ['file','内容与页面','标题对应页面实际内容，用可查证的信息解决具体需求，改版时复查重定向、站内链接与站点地图。',[['Google 站点迁移说明','https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes'],['站长之家网站优化','https://www.chinaz.com/web/seo/']]],
   ['trend','排名与复测','比较相同引擎、设备、关键词与时间窗口，用后台展示、点击和业务结果衡量效果。',[['站长权重说明','https://rank.chinaz.com/'],['Search Console 效果报告','https://support.google.com/webmasters/answer/7576553?hl=zh-Hans']]],
   ['globe','竞品与外部链接','对照竞争站点的结果页与着陆页，抽样验证链接是否仍存在及是否带来访问。',[['竞争网站分析','https://tool.chinaz.com/vie'],['反链查询','https://outlink.chinaz.com/']]],
-  ['book','完整学习笔记','回查两套工具的指标口径、案例、资料来源和公开访问范围。',[['5118 SEO 学习手册','https://chatgpt.com/space/page_fcd1ec9599308191b20262a77eac5522'],['站长之家 SEO 学习手册','https://chatgpt.com/space/page_6f27e6b085e88191b3d1a4ed415c23dc']]],
+  ['book','完整学习笔记','笔记位于 ChatGPT 空间，能否打开取决于登录状态和空间访问权限。公开参考资料可使用上方官方文档。',[['5118 SEO 学习手册','https://chatgpt.com/space/page_fcd1ec9599308191b20262a77eac5522'],['站长之家 SEO 学习手册','https://chatgpt.com/space/page_6f27e6b085e88191b3d1a4ed415c23dc']]],
 ];
 function guideView() {
   return heading('方法资料','综合 5118、站长之家与搜索引擎官方文档。')+'<div class="guide">'+guides.map(([glyph,title,desc,links])=>
@@ -833,15 +834,16 @@ function importModal() {
     +field('选择文件','csv','file','','required accept=".csv,text/csv"'),'导入',async data=>{
     const file=data.get('csv');
     if(file.size>500000) throw new Error('文件超过 500 KB，请分批导入');
-    const lines=(await file.text()).replace(/^\uFEFF/,'').trim().split(/\r?\n/);
-    const header=lines.shift().replace(/"/g,'').replace(/\s/g,'').toLowerCase();
-    if(!/^date,keyword,rank(?:,engine)?$/.test(header)||!lines.length||lines.length>3000) throw new Error('请检查表头和记录数，每批支持 1–3000 条');
-    const records=lines.map((line,index)=>{
+    const rows=parseCsv(await file.text());
+    const columns=rows.shift() ?? [];
+    const header=columns.map(value=>value.trim().toLowerCase()).join(',');
+    if(!/^date,keyword,rank(?:,engine)?$/.test(header)||!rows.length||rows.length>3000) throw new Error('请检查表头和记录数，每批支持 1–3000 条');
+    const records=rows.map((row,index)=>{
       try {
-        if(!/^(?:"(?:[^"]|"")*"|[^",]*)(?:,(?:"(?:[^"]|"")*"|[^",]*)){2,3}$/.test(line)) throw new Error('列数或引号格式有误');
-        const values=[...line.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map(match=>(match[1]?.replaceAll('""','"')??match[2]).trim());
+        if(row.length!==columns.length) throw new Error('列数与表头不一致');
+        const values=row.map(value=>value.trim());
         return rankRecord({date:values[0],keyword:values[1],rank:values[2],engine:values[3]||engine});
-      } catch(error) { throw new Error('第 '+(index+2)+' 行：'+error.message); }
+      } catch(error) { throw new Error('第 '+(index+1)+' 条记录：'+error.message); }
     });
     upsertRanks(records);engine=records[0].engine;done('已处理 '+records.length+' 条排名记录');
   });
@@ -861,11 +863,7 @@ function ideasModal() {
   });
 }
 function exportCsv(filename,headers,rows) {
-  const lines=[headers,...rows].map(row=>row.map(value=>{
-    let cell=String(value??'');
-    if (/^\s*[=+@-]/.test(cell)) cell="'"+cell;
-    return '"'+cell.replaceAll('"','""')+'"';
-  }).join(',')).join('\r\n');
+  const lines=encodeCsv([headers,...rows]);
   const url=URL.createObjectURL(new Blob(['\uFEFF',lines],{type:'text/csv;charset=utf-8'}));
   const link=document.createElement('a');link.href=url;link.download=filename;link.click();
   setTimeout(()=>URL.revokeObjectURL(url),5000);
